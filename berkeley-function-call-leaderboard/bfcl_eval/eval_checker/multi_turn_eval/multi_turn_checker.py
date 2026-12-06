@@ -54,6 +54,19 @@ def multi_turn_checker(
             single_turn_model_execution_results.extend(single_step_model_execution_results)
             single_turn_model_execution_results_uncombined.append(single_step_model_execution_results)
 
+        if not model_instances:
+            _, model_instances = execute_multi_turn_func_call(
+                func_call_list=[],
+                initial_config=initial_config,
+                involved_classes=involved_classes,
+                model_name=model_name,
+                test_entry_id=test_entry_id,
+                long_context=(
+                    "long_context" in test_category or "composite" in test_category
+                ),
+                is_evaL_run=True,
+            )
+
         # Execute the ground truth function calls
         single_turn_ground_truth_execution_results, ground_truth_instances = (
             execute_multi_turn_func_call(
@@ -77,25 +90,23 @@ def multi_turn_checker(
             }
         )
 
-        # If the ground truth list is not empty, then the model response list should not be empty
-        if len(single_turn_ground_truth_list) > 0:
-            if not single_turn_model_response_list or is_empty_execute_response(
-                single_turn_model_response_list
-            ):
-                return {
-                    "valid": False,
-                    "error_message": f"Model response list is empty for turn {turn_index}",
-                    "error_type": "multi_turn:empty_turn_model_response",
-                    "details": {
-                        "execution_result": execution_results,
-                    },
-                }
-
         # If the ground truth list is empty, this is the turn where the model should eventually fail to achieve the user request.
         # The actual check for irrelevance is done in the multi_turn_irrelevance_checker function
         # Note: If the model outputs any function call in this turn, we will still execute it so that the state check at the next turn is accurate.
         if not single_turn_ground_truth_list:
             continue
+
+        is_empty_turn = not single_turn_model_response_list or is_empty_execute_response(
+            single_turn_model_response_list
+        )
+        empty_turn_error = {
+            "valid": False,
+            "error_message": f"Model response list is empty for turn {turn_index}",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+                "execution_result": execution_results,
+            },
+        }
 
         ## Check after each turn ##
         assert len(model_instances) == len(
@@ -106,6 +117,8 @@ def multi_turn_checker(
         # Check the state of the instances
         state_check_result = state_checker(model_instances, ground_truth_instances)
         if not state_check_result["valid"]:
+            if is_empty_turn:
+                return empty_turn_error
             state_check_result["execution_result"] = execution_results
             return state_check_result
 
@@ -117,6 +130,8 @@ def multi_turn_checker(
             turn_index,
         )
         if not response_check_result["valid"]:
+            if is_empty_turn:
+                return empty_turn_error
             return response_check_result
 
         # # Check the method invoke order
