@@ -106,6 +106,8 @@ For model names containing `{...}`, multiple versions are available. For example
 | Mistral-Medium-2505                    | Prompt           | Mistral AI     | mistral-medium-2505                                         |
 | Mistral-small-2506                     | Function Calling | Mistral AI     | mistral-small-2506-FC                                       |
 | Mistral-Small-2506                     | Prompt           | Mistral AI     | mistral-small-2506                                          |
+| MiniMax-M4                             | Function Calling | MiniMax        | MiniMax-M4-FC                                               |
+| MiniMax-M4                             | Prompt           | MiniMax        | MiniMax-M4                                                  |
 | MiniMax-M3                             | Function Calling | MiniMax        | MiniMax-M3-FC                                               |
 | MiniMax-M3                             | Prompt           | MiniMax        | MiniMax-M3                                                  |
 | MiniMax-M2.7                           | Function Calling | MiniMax        | MiniMax-M2.7-FC                                             |

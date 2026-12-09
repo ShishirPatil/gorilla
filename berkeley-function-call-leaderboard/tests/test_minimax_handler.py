@@ -109,6 +109,8 @@ def test_model_config_has_minimax_entries():
     )
     with open(config_path) as f:
         source = f.read()
+    assert '"MiniMax-M4-FC"' in source
+    assert '"MiniMax-M4"' in source
     # M3 (new default)
     assert '"MiniMax-M3-FC"' in source
     assert '"MiniMax-M3"' in source
@@ -189,6 +191,8 @@ def test_supported_models_includes_minimax():
     )
     with open(models_path) as f:
         source = f.read()
+    assert '"MiniMax-M4-FC"' in source
+    assert '"MiniMax-M4"' in source
     # M3 (new default)
     assert '"MiniMax-M3-FC"' in source
     assert '"MiniMax-M3"' in source
@@ -212,6 +216,8 @@ def test_supported_models_md_documents_minimax():
     )
     with open(md_path) as f:
         content = f.read()
+    assert "MiniMax-M4" in content
+    assert "MiniMax-M4-FC" in content
     assert "MiniMax-M3" in content
     assert "MiniMax-M3-FC" in content
     assert "MiniMax-M2.7" in content
@@ -257,33 +263,25 @@ def test_model_config_uses_minimax_handler():
     assert "model_handler=MiniMaxHandler" in fc_block
 
 
-# ── Test 13: Handler __init__ signature matches convention ───────────────────
-def test_minimax_handler_init_signature():
-    """Handler __init__ must accept the standard BFCL arguments."""
-    import ast
+@pytest.mark.parametrize("is_fc", [True, False])
+def test_m4_runtime_uses_minimax_credentials_and_model(monkeypatch, is_fc):
+    from bfcl_eval.model_handler.api_inference.minimax import MiniMaxHandler
 
-    handler_path = os.path.join(
-        os.path.dirname(__file__),
-        "..",
-        "bfcl_eval",
-        "model_handler",
-        "api_inference",
-        "minimax.py",
-    )
-    with open(handler_path) as f:
-        tree = ast.parse(f.read())
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef) and node.name == "MiniMaxHandler":
-            for item in node.body:
-                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
-                    arg_names = [a.arg for a in item.args.args]
-                    assert "self" in arg_names
-                    assert "model_name" in arg_names
-                    assert "temperature" in arg_names
-                    assert "registry_name" in arg_names
-                    assert "is_fc_model" in arg_names
-                    break
-            break
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("MINIMAX_API_KEY", "test-minimax")
+    monkeypatch.setenv("MINIMAX_BASE_URL", "https://api.minimax.cn/v1")
+    handler = MiniMaxHandler("MiniMax-M4", 1.0, "MiniMax-M4-FC" if is_fc else "MiniMax-M4", is_fc)
+    data = {"message": [{"role": "user", "content": "Hello"}], "tools": [
+        {"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object"}}}
+    ]}
+    try:
+        assert str(handler.client.base_url).rstrip("/") == "https://api.minimax.cn/v1"
+        with patch.object(handler.client.chat.completions, "create") as create:
+            (handler._query_FC if is_fc else handler._query_prompting)(data)
+        assert create.call_args.kwargs["model"] == "MiniMax-M4"
+        assert ("tools" in create.call_args.kwargs) == is_fc
+    finally:
+        handler.client.close()
 
 
 # ── Test 14: Model config has pricing info ───────────────────────────────────

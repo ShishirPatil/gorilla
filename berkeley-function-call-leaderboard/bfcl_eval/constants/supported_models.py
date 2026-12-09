@@ -103,6 +103,8 @@ SUPPORTED_MODELS = [
     "glm-4.5-air-FC",
     "kimi-k2-0905-preview-FC",
     "kimi-k2-0905-preview",
+    "MiniMax-M4-FC",
+    "MiniMax-M4",
     "MiniMax-M3-FC",
     "MiniMax-M3",
     "MiniMax-M2.7-FC",
