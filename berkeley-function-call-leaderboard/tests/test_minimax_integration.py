@@ -2,7 +2,7 @@
 
 These tests require:
   - MINIMAX_API_KEY environment variable to be set
-  - Network access to api.minimax.io
+  - Network access to the configured MiniMax endpoint (default: api.minimax.io)
 
 Run with:  pytest tests/test_minimax_integration.py -v
 Skip with: pytest tests/ -v -k "not integration"
@@ -26,7 +26,7 @@ def minimax_client():
     from openai import OpenAI
 
     return OpenAI(
-        base_url="https://api.minimax.io/v1",
+        base_url=os.getenv("MINIMAX_BASE_URL", "https://api.minimax.io/v1"),
         api_key=os.getenv("MINIMAX_API_KEY"),
     )
 
@@ -47,7 +47,8 @@ def test_minimax_chat_completion(minimax_client):
 
 
 # ── Integration Test 2: Function calling (tools) ─────────────────────────────
-def test_minimax_function_calling(minimax_client):
+@pytest.mark.parametrize("model", ["MiniMax-M3", "MiniMax-M4"])
+def test_minimax_function_calling(minimax_client, model):
     """MiniMax API should support OpenAI-compatible function calling."""
     tools = [
         {
@@ -70,22 +71,20 @@ def test_minimax_function_calling(minimax_client):
     ]
 
     response = minimax_client.chat.completions.create(
-        model="MiniMax-M3",
+        model=model,
         messages=[
-            {"role": "user", "content": "What is the weather in San Francisco?"}
+            {"role": "user", "content": "Call get_weather for San Francisco."}
         ],
         tools=tools,
         temperature=0.01,
-        max_tokens=200,
+        max_tokens=1024,
     )
     assert response.choices
     msg = response.choices[0].message
-    # The model should either call the function or mention weather
-    if msg.tool_calls:
-        call = msg.tool_calls[0]
-        assert call.function.name == "get_weather"
-        args = json.loads(call.function.arguments)
-        assert "location" in args
+    assert msg.tool_calls, "The model produced no native function call"
+    call = msg.tool_calls[0]
+    assert call.function.name == "get_weather"
+    assert json.loads(call.function.arguments).get("location")
 
 
 # ── Integration Test 3: Temperature=0 is accepted ────────────────────────────

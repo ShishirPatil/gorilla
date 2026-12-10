@@ -285,22 +285,36 @@ def test_m4_runtime_uses_minimax_credentials_and_model(monkeypatch, is_fc):
 
 
 # ── Test 14: Model config has pricing info ───────────────────────────────────
-def test_model_config_has_pricing():
-    """Model config entries should specify input and output pricing."""
-    config_path = os.path.join(
-        os.path.dirname(__file__),
-        "..",
-        "bfcl_eval",
-        "constants",
-        "model_config.py",
+@pytest.mark.parametrize(
+    "model,expected", [("MiniMax-M3", (0.30, 1.20)), ("MiniMax-M4", (0.80, 3.10))]
+)
+def test_model_config_has_standard_pricing(model, expected):
+    """Both evaluation modes must use the documented standard input and output rates."""
+    import ast
+    from pathlib import Path
+
+    config_path = (
+        Path(__file__).resolve().parents[1]
+        / "bfcl_eval"
+        / "constants"
+        / "model_config.py"
     )
-    with open(config_path) as f:
-        source = f.read()
-    fc_start = source.find('"MiniMax-M3-FC"')
-    fc_end = source.find("),", fc_start)
-    fc_block = source[fc_start:fc_end]
-    assert "input_price=" in fc_block
-    assert "output_price=" in fc_block
+    module = ast.parse(config_path.read_text())
+    registry = next(
+        node.value
+        for node in module.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "api_inference_model_map"
+    )
+    configs = {key.value: value for key, value in zip(registry.keys, registry.values)}
+    for name in (model, model + "-FC"):
+        prices = {
+            arg.arg: ast.literal_eval(arg.value)
+            for arg in configs[name].keywords
+            if arg.arg in ("input_price", "output_price")
+        }
+        assert (prices["input_price"], prices["output_price"]) == expected
 
 
 # ── Test 15: M3 entries appear before M2.7 in model config ──────────────────
