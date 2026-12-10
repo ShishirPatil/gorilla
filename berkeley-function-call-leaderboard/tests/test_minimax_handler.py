@@ -267,7 +267,7 @@ def test_model_config_uses_minimax_handler():
 def test_m4_runtime_uses_minimax_credentials_and_model(monkeypatch, is_fc):
     from bfcl_eval.model_handler.api_inference.minimax import MiniMaxHandler
 
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "unrelated-provider-fixture")
     monkeypatch.setenv("MINIMAX_API_KEY", "test-minimax")
     monkeypatch.setenv("MINIMAX_BASE_URL", "https://api.minimax.cn/v1")
     handler = MiniMaxHandler("MiniMax-M4", 1.0, "MiniMax-M4-FC" if is_fc else "MiniMax-M4", is_fc)
@@ -285,6 +285,20 @@ def test_m4_runtime_uses_minimax_credentials_and_model(monkeypatch, is_fc):
 
 
 # ── Test 14: Model config has pricing info ───────────────────────────────────
+@pytest.mark.parametrize("minimax_key", [None, "   "])
+def test_m4_requires_its_own_credentials(monkeypatch, minimax_key):
+    from bfcl_eval.model_handler.api_inference.minimax import MiniMaxHandler
+
+    monkeypatch.setenv("OPENAI_API_KEY", "unrelated-provider-fixture")
+    if minimax_key is None:
+        monkeypatch.delenv("MINIMAX_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("MINIMAX_API_KEY", minimax_key)
+
+    with pytest.raises(ValueError, match="MINIMAX_API_KEY"):
+        MiniMaxHandler("MiniMax-M4", 0.001, "MiniMax-M4-FC", True)
+
+
 @pytest.mark.parametrize(
     "model,expected", [("MiniMax-M3", (0.30, 1.20)), ("MiniMax-M4", (0.80, 3.10))]
 )
