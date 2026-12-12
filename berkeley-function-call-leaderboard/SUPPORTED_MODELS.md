@@ -33,6 +33,7 @@ For model names containing `{...}`, multiple versions are available. For example
 | Command A                              | Function Calling | Cohere         | command-a-03-2025-FC                                        |
 | Command A Reasoning                    | Function Calling | Cohere         | command-a-reasoning-08-2025-FC                              |
 | Command R7B                            | Function Calling | Cohere         | command-r7b-12-2024-FC                                      |
+| Corin-Memory-Router-v4                 | Function Calling | Corin AI       | corin-memory-router-v4                                      |
 | DeepSeek-R1                            | Prompt           | Self-hosted 💻 | deepseek-ai/DeepSeek-R1                                     |
 | DeepSeek-V3.2-Exp                      | Function Calling | DeepSeek       | DeepSeek-V3.2-Exp-FC                                        |
 | DeepSeek-V3.2-Exp                      | Prompt           | DeepSeek       | DeepSeek-V3.2-Exp                                           |
@@ -157,6 +158,9 @@ For model names containing `{...}`, multiple versions are available. For example
 ---
 
 ## Additional Requirements for Certain Models
+
+- **Corin Models:**
+  Set `CORIN_API_KEY` (and optionally `CORIN_API_BASE`, defaulting to `https://api.corin.ai/v1`) in your `.env` file.
 
 - **Gemini Models:**
   For `Gemini` models, we use the Google AI Studio API for inference. Ensure you have set the `GOOGLE_API_KEY` in your `.env` file.
