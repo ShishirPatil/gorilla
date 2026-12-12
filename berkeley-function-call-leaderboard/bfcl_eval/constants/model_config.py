@@ -12,6 +12,7 @@ from bfcl_eval.model_handler.api_inference.glm import GLMAPIHandler
 from bfcl_eval.model_handler.api_inference.gogoagent import GoGoAgentHandler
 from bfcl_eval.model_handler.api_inference.gorilla import GorillaHandler
 from bfcl_eval.model_handler.api_inference.grok import GrokHandler
+from bfcl_eval.model_handler.api_inference.corin import CorinAPIHandler
 from bfcl_eval.model_handler.api_inference.kimi import KimiHandler
 from bfcl_eval.model_handler.api_inference.ling import LingAPIHandler
 from bfcl_eval.model_handler.api_inference.mining import MiningHandler
@@ -117,6 +118,18 @@ class ModelConfig:
 
 # Inference through API calls
 api_inference_model_map = {
+    "corin-memory-router-v4": ModelConfig(
+        model_name="corin-memory-router-v4",
+        display_name="Corin Memory Router v4 (FC)",
+        url="https://corin.ai",
+        org="Corin AI",
+        license="Proprietary",
+        model_handler=CorinAPIHandler,
+        input_price=1.00,
+        output_price=5.00,
+        is_fc_model=True,
+        underscore_to_dot=True,
+    ),
     "gorilla-openfunctions-v2": ModelConfig(
         model_name="gorilla-openfunctions-v2",
         display_name="Gorilla-OpenFunctions-v2 (FC)",
