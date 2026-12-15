@@ -178,6 +178,8 @@ SUPPORTED_MODELS = [
     "ThinkAgents/ThinkAgent-1B",
     "phronetic-ai/RZN-T",
     "Nanbeige/Nanbeige4-3B-Thinking-2511",
+    "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-FC",
+    "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-FC",
     "meta-llama/llama-4-maverick-17b-128e-instruct-fp8-novita",
     "meta-llama/llama-4-maverick-17b-128e-instruct-fp8-FC-novita",
     "meta-llama/llama-4-scout-17b-16e-instruct-novita",

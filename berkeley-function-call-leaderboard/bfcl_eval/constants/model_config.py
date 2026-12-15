@@ -59,6 +59,7 @@ from bfcl_eval.model_handler.local_inference.quick_testing_oss import (
 )
 from bfcl_eval.model_handler.local_inference.qwen import QwenHandler
 from bfcl_eval.model_handler.local_inference.qwen_fc import QwenFCHandler
+from bfcl_eval.model_handler.local_inference.qwen3_5_fc import Qwen35FCHandler
 from bfcl_eval.model_handler.local_inference.pelican_vl_fc import PelicanVLFCHandler
 from bfcl_eval.model_handler.local_inference.nanbeige_fc import NanbeigeFCHandler
 from bfcl_eval.model_handler.local_inference.salesforce_llama import (
@@ -2120,6 +2121,30 @@ local_inference_model_map = {
         org="Nanbeige",
         license="apache-2.0",
         model_handler=NanbeigeFCHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=False,
+    ),
+    "MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3-FC": ModelConfig(
+        model_name="MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3",
+        display_name="Inkling-2-Distill-Qwen3.5-2B-v3 (FC)",
+        url="https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-2B-v3",
+        org="Inkling-Forge",
+        license="apache-2.0",
+        model_handler=Qwen35FCHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=False,
+    ),
+    "MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3-FC": ModelConfig(
+        model_name="MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3",
+        display_name="Inkling-2-Distill-Qwen3.5-0.8B-v3 (FC)",
+        url="https://huggingface.co/MoAusaf/Inkling-2-Distill-Qwen3.5-0.8B-v3",
+        org="Inkling-Forge",
+        license="apache-2.0",
+        model_handler=Qwen35FCHandler,
         input_price=None,
         output_price=None,
         is_fc_model=True,
