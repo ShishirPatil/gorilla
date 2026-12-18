@@ -24,6 +24,7 @@ from bfcl_eval.model_handler.api_inference.openai_completion import (
     OpenAICompletionsHandler,
 )
 from bfcl_eval.model_handler.api_inference.openai_response import OpenAIResponsesHandler
+from bfcl_eval.model_handler.api_inference.paxiom import PaxiomHandler
 from bfcl_eval.model_handler.api_inference.qwen import (
     QwenAgentNoThinkHandler,
     QwenAgentThinkHandler,
@@ -1208,6 +1209,30 @@ api_inference_model_map = {
         output_price=None,
         is_fc_model=True,
         underscore_to_dot=True,
+    ),
+    "paxiom/monad-1-FC": ModelConfig(
+        model_name="paxiom/monad-1",
+        display_name="Paxiom-Monad-1 (FC)",
+        url="https://paxiom.org/benchmarks.html",
+        org="Paxiom",
+        license="Proprietary",
+        model_handler=PaxiomHandler,
+        input_price=0.28,
+        output_price=0.85,
+        is_fc_model=True,
+        underscore_to_dot=True,
+    ),
+    "paxiom/monad-1": ModelConfig(
+        model_name="paxiom/monad-1",
+        display_name="Paxiom-Monad-1 (Prompt)",
+        url="https://paxiom.org/benchmarks.html",
+        org="Paxiom",
+        license="Proprietary",
+        model_handler=PaxiomHandler,
+        input_price=0.28,
+        output_price=0.85,
+        is_fc_model=False,
+        underscore_to_dot=False,
     ),
 }
 
