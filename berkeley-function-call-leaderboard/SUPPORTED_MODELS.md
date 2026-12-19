@@ -116,6 +116,7 @@ For model names containing `{...}`, multiple versions are available. For example
 | o3-2025-04-16                          | Prompt           | OpenAI         | o3-2025-04-16                                               |
 | o4-mini-2025-04-16                     | Function Calling | OpenAI         | o4-mini-2025-04-16-FC                                       |
 | o4-mini-2025-04-16                     | Prompt           | OpenAI         | o4-mini-2025-04-16                                          |
+| Omega-Tool-Harness (claude-opus-5-5)   | Function Calling | Future AGI     | omega-claude-opus-5-5-FC                                    |
 | Open-Mistral-Nemo-2407                 | Function Calling | Mistral AI     | open-mistral-nemo-2407-FC                                   |
 | Open-Mistral-Nemo-2407                 | Prompt           | Mistral AI     | open-mistral-nemo-2407                                      |
 | palmyra-x-004                          | Function Calling | Writer         | palmyra-x-004                                               |
@@ -160,6 +161,9 @@ For model names containing `{...}`, multiple versions are available. For example
 
 - **Gemini Models:**
   For `Gemini` models, we use the Google AI Studio API for inference. Ensure you have set the `GOOGLE_API_KEY` in your `.env` file.
+
+- **Omega Tool-Harness (`omega-claude-opus-5-5-FC`):**
+  Uses the open-source Omega Tool-Contract Runtime ([`future-agi/omega`](https://github.com/future-agi/omega), Apache-2.0) over an OpenAI-compatible endpoint serving `claude-opus-5-5`. Set `OMEGA_API_KEY` and `OMEGA_BASE_URL` (falls back to `OPENAI_API_KEY` / `OPENAI_BASE_URL`) in your `.env` file. Set `OMEGA_MODEL_NAME` to override the underlying model ID, or `OMEGA_HARNESS_ENABLED=0` for a matched no-harness baseline.
 
 - **Nova Models (AWS Bedrock):**
   For `Nova` models, set your `AWS_SSO_PROFILE_NAME` in your `.env` file after completing the [AWS SSO token provider setup](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html). Make sure the necessary AWS Bedrock permissions are granted in the `us-east-1` region.

@@ -187,4 +187,5 @@ SUPPORTED_MODELS = [
     "qwen3-4b-think-FC",
     "qwen3-4b-nothink-FC",
     "DM-Cito-32B-v1",
+    "omega-claude-opus-5-5-FC",
 ]

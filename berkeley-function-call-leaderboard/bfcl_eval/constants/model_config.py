@@ -20,6 +20,7 @@ from bfcl_eval.model_handler.api_inference.nemotron import NemotronHandler
 from bfcl_eval.model_handler.api_inference.nova import NovaHandler
 from bfcl_eval.model_handler.api_inference.novita import NovitaHandler
 from bfcl_eval.model_handler.api_inference.nvidia import NvidiaHandler
+from bfcl_eval.model_handler.api_inference.omega import OmegaFCHandler
 from bfcl_eval.model_handler.api_inference.openai_completion import (
     OpenAICompletionsHandler,
 )
@@ -1204,6 +1205,18 @@ api_inference_model_map = {
         org="Nanbeige",
         license="apache-2.0",
         model_handler=NanbeigeAPIHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=True,
+    ),
+    "omega-claude-opus-5-5-FC": ModelConfig(
+        model_name="claude-opus-5-5",
+        display_name="Omega-Tool-Harness (claude-opus-5-5) (FC)",
+        url="https://github.com/future-agi/omega",
+        org="Future AGI",
+        license="Apache-2.0",
+        model_handler=OmegaFCHandler,
         input_price=None,
         output_price=None,
         is_fc_model=True,
