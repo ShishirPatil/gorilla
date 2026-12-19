@@ -8,7 +8,7 @@ import pandas as pd
 from bfcl_eval.constants.category_mapping import VERSION_PREFIX
 from bfcl_eval.constants.column_headers import *
 from bfcl_eval.constants.eval_config import *
-from bfcl_eval.constants.model_config import MODEL_CONFIG_MAPPING
+from bfcl_eval.constants.model_config import MODEL_CONFIG_MAPPING, local_inference_model_map
 from bfcl_eval.utils import *
 
 
@@ -210,7 +210,7 @@ def get_cost_latency_info(model_name, cost_data, latency_data):
             cost = round(cost, 2)
 
     # For local-hosted models, we calculate the total GPU cost by summing all latencies and multiplying by the hourly GPU price.
-    elif len(latency_data["data"]) > 0:
+    elif model_name in local_inference_model_map and len(latency_data["data"]) > 0:
         total_latency_seconds = sum(latency_data["data"])
         total_latency_hours = total_latency_seconds / 3600
 
