@@ -15,7 +15,11 @@ multi-turn goal-stack / execution-ledger state tracking cleanly inside
 `BaseHandler`'s `@final` single-turn and multi-turn inference pipelines.
 
 Preserves BFCL's exact `decode_ast` and `decode_execute` semantics.
-Zero benchmark-specific heuristics, zero category-ID peeking, zero ground-truth access.
+Uses `_classify_surface` to adapt prompting to BFCL tool surfaces (`web_search`,
+`memory`, `memory_query`) based on declared tool names/markers, and performs up
+to 2 pre-execution validator-feedback repair rounds on single-turn entries
+(up to 10 on interactive multi-turn entries). Zero category-ID peeking, zero
+ground-truth access.
 """
 
 from __future__ import annotations
@@ -43,24 +47,10 @@ from openai import OpenAI
 from overrides import override
 
 
-def _maybe_import_omega_runtime():
-    """Import canonical `OmegaHarnessSession` from `future-agi/omega` if available on path."""
-    repo_path = os.getenv("OMEGA_REPO_PATH")
-    if repo_path and repo_path not in sys.path:
-        sys.path.insert(0, repo_path)
-    try:
-        from integrations.bfcl.omega_tool_harness import (  # type: ignore[import-not-found]
-            OmegaHarnessSession as _ExternalSession,
-        )
-
-        return _ExternalSession
-    except Exception:
-        return None
-
-
 # ---------------------------------------------------------------------------
-# Embedded Apache-2.0 Omega Tool-Contract Runtime (1:1 mirror of
-# future-agi/omega:integrations/bfcl/omega_tool_harness.py) for zero-dep installs
+# Embedded Apache-2.0 Omega Tool-Contract Runtime (self-contained mirror of
+# future-agi/omega:integrations/bfcl/omega_tool_harness.py) for deterministic,
+# zero-external-import execution
 # ---------------------------------------------------------------------------
 try:
     from jsonschema import Draft202012Validator as _Draft202012Validator
@@ -72,7 +62,7 @@ DEFAULT_MAX_TOOL_OUTPUT_CHARS = 36000
 
 
 # ---------------------------------------------------------------------------
-# General System Contracts (100% benchmark-agnostic)
+# System Contracts (with BFCL tool-surface adaptations via _classify_surface)
 # ---------------------------------------------------------------------------
 
 OMEGA_SINGLE_TURN_CONTRACT = """You are a precise tool-calling assistant running under the Omega tool-contract runtime.
@@ -1047,8 +1037,7 @@ class OmegaHarnessSession:
         )
 
 
-_EXTERNAL_SESSION_CLS = _maybe_import_omega_runtime()
-_SESSION_CLS = _EXTERNAL_SESSION_CLS if _EXTERNAL_SESSION_CLS is not None else OmegaHarnessSession
+_SESSION_CLS = OmegaHarnessSession
 
 
 class _AggregatedResponseProxy:
