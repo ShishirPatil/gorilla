@@ -6,7 +6,7 @@
 BFCL ModelHandler for the open-source Omega Tool-Contract Runtime (Apache-2.0).
 
 Canonical upstream runtime source:
-    https://github.com/future-agi/omega/tree/main/integrations/bfcl
+    https://github.com/future-agi/omega/tree/816951c4/integrations/bfcl
 
 This handler subclasses `OpenAICompletionsHandler` and applies general-purpose
 tool-calling contracts, pre-execution JSON Schema Draft 2020-12 validation,
@@ -1238,11 +1238,13 @@ class OmegaFCHandler(OpenAICompletionsHandler):
                 "message": repr(synth_messages),
                 "tools": [],
             }
-            api_response, latency = self.generate_with_backoff(
-                messages=synth_messages,
-                model=model_id,
-                temperature=self.temperature,
-            )
+            synth_kwargs: dict[str, Any] = {
+                "messages": synth_messages,
+                "model": model_id,
+            }
+            if "claude" not in model_id.lower():
+                synth_kwargs["temperature"] = self.temperature
+            api_response, latency = self.generate_with_backoff(**synth_kwargs)
             inference_data["omega_last_parsed_calls"] = []
             return api_response, latency
 
@@ -1263,8 +1265,9 @@ class OmegaFCHandler(OpenAICompletionsHandler):
             kwargs: dict[str, Any] = {
                 "messages": messages,
                 "model": model_id,
-                "temperature": self.temperature,
             }
+            if "claude" not in model_id.lower():
+                kwargs["temperature"] = self.temperature
             if len(tools) > 0:
                 kwargs["tools"] = tools
 
