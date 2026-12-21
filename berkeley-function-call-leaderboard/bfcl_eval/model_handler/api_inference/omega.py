@@ -1093,7 +1093,7 @@ def _sanitize_assistant_msg(message: Any) -> Dict[str, Any]:
 class OmegaFCHandler(OpenAICompletionsHandler):
     """
     OpenAI-compatible Function Calling handler running the Apache-2.0
-    Omega Tool-Contract Runtime (`https://github.com/future-agi/omega`).
+    Omega Tool-Contract Runtime (`https://github.com/future-agi/omega/tree/816951c4`).
 
     Environment variables:
       - `OMEGA_API_KEY` (fallback: `OPENAI_API_KEY`): Bearer token for the OpenAI-compatible API.
