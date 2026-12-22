@@ -565,51 +565,50 @@ def parallel_function_checker_no_order(
             "error_type": "parallel_function_checker_no_order:wrong_count",
         }
 
-    matched_indices = []
+    expected_matches = []
+    output_owners = {}
 
-    # We go throught the possible answers one by one, and eliminate the model output that matches the possible answer
-    # It must be this way because we need ground truth to fetch the correct function description
-    for i in range(len(possible_answers)):
-        # possible_answers[i] is a dictionary with only one key
-        func_name_expected = list(possible_answers[i].keys())[0]
-        func_description = find_description(func_descriptions, func_name_expected)
-
-        all_errors = []
-
-        for index in range(len(model_output)):
-            if index in matched_indices:
+    def assign_output(answer_index, visited):
+        for output_index in expected_matches[answer_index]:
+            if output_index in visited:
                 continue
+            visited.add(output_index)
+            owner = output_owners.get(output_index)
+            if owner is None or assign_output(owner, visited):
+                output_owners[output_index] = answer_index
+                return True
+        return False
 
+    for answer_index, possible_answer in enumerate(possible_answers):
+        func_name_expected = next(iter(possible_answer))
+        func_description = find_description(func_descriptions, func_name_expected)
+        matching_indices = []
+        all_errors = []
+        for output_index, output in enumerate(model_output):
             result = simple_function_checker(
-                func_description,
-                model_output[index],
-                possible_answers[i],
-                language,
-                model_name,
+                func_description, output, possible_answer, language, model_name
             )
-
             if result["valid"]:
-                matched_indices.append(index)
-                break
+                matching_indices.append(output_index)
             else:
                 all_errors.append(
                     {
-                        f"Model Result Index {index}": {
+                        f"Model Result Index {output_index}": {
                             "sub_error": result["error"],
                             "sub_error_type": result["error_type"],
-                            "model_output_item": model_output[index],
-                            "possible_answer_item": possible_answers[i],
+                            "model_output_item": output,
+                            "possible_answer_item": possible_answer,
                         }
                     }
                 )
+        expected_matches.append(matching_indices)
 
-        if not result["valid"]:
-            considered_indices = [
-                i for i in range(len(model_output)) if i not in matched_indices
-            ]
+        # An earlier answer can relinquish a match if it has another candidate.
+        if not assign_output(answer_index, set()):
             all_errors.insert(
                 0,
-                f"Could not find a matching function among index {considered_indices} of model output for index {i} of possible answers.",
+                f"Could not assign a distinct model output to possible answer at index {answer_index}. "
+                f"Indices of compatible model outputs: {matching_indices}.",
             )
             return {
                 "valid": False,
