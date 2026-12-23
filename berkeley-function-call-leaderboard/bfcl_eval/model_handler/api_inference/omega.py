@@ -8,7 +8,7 @@ BFCL ModelHandler for the open-source Omega Tool-Contract Runtime (Apache-2.0).
 Canonical upstream runtime source:
     https://github.com/future-agi/omega/tree/816951c4/integrations/bfcl
 
-This handler subclasses `OpenAICompletionsHandler` and applies general-purpose
+This handler subclasses `OpenAICompletionsHandler` and applies structured
 tool-calling contracts, pre-execution JSON Schema Draft 2020-12 validation,
 anti-thrash duplicate-failure blocking, error-recovery diagnostics, and
 multi-turn goal-stack / execution-ledger state tracking cleanly inside
@@ -73,13 +73,13 @@ Before responding, follow these general tool-calling principles:
    - Carefully compare the user's request against ALL declared tool descriptions and parameter schemas.
    - ABSTAIN (respond concisely in plain text with NO tool calls) ONLY when:
      (a) NO declared tool can fulfill the user's actual request (e.g., wrong domain, wrong operation, or missing required capability — do NOT force-fit an unrelated tool or invent an unrequested third-party URL with a generic HTTP tool); OR
-     (b) A **required** parameter of the matching tool is genuinely missing from the user's request and has no default value and cannot be derived from the prompt (NEVER fabricate, guess, or invent placeholder values for missing required parameters).
-   - CALL the tool(s) when a declared tool matches the user's intent AND all required parameters are provided or clearly derivable from the prompt. Do not over-refuse valid requests where a tool directly matches and optional parameters are omitted.
+     (b) A **required** parameter of the matching tool has no default/enum/contextual value and is genuinely absent from the user's request (do NOT invent random placeholder values for missing required identifiers).
+   - CALL the tool(s) whenever a declared tool matches the user's intent and values are present for its required parameters (including brief, synthetic, or sandbox values, or values inferable from the prompt/schema). Invoke the matching tool rather than asking for extra confirmation or rejecting formatting; abstain only when no matching tool exists or a genuinely required parameter is completely absent.
 
 2. Exact Schema, Language & Parameter Fidelity:
    - Use ONLY declared tool names and exact parameter names, types, formats, units, and enum values specified in each tool's schema and description.
    - Follow any language-specific type or syntax hints in the tool/parameter descriptions:
-     * When a tool description specifies **Java 8 SDK syntax**, represent string-encoded Java types using valid Java 8 literals/constructors (e.g., `"42L"` with trailing `L` for `long`, `"new int[]{1, 2, 3}"` for primitive arrays, `"new ArrayList<>(Arrays.asList(1, 2, 3))"` for `ArrayList`, `'new HashMap<String, Object>() {{ put("k", "v"); }}'` for `HashMap`, simple identifier names for object references rather than invented `new ...` calls unless constructors are requested, and named Java constants like `ResultSet.TYPE_SCROLL_INSENSITIVE` instead of raw magic integers).
+     * When a tool description specifies **Java 8 SDK syntax**, represent string-encoded Java types using valid Java 8 literals/constructors (e.g., `"42L"` with trailing `L` for `long`, `"new int[]{1, 2, 3}"` for primitive arrays, `"new ArrayList<>(Arrays.asList(1, 2, 3))"` for `ArrayList`, `'new HashMap<String, Object>() {{ put("k", "v"); }}'` for `HashMap`, simple identifier names for object references rather than invented `new ...` calls unless constructors are requested, and named Java constants like `StandardCharsets.UTF_8` instead of raw magic integers).
      * When a tool description specifies **JavaScript syntax**, use valid JavaScript literals (including decimal float notation like `10.0` when float type is specified).
    - Check unit/scale conventions carefully in each parameter description (e.g., decimal interest/growth rate `0.05` vs. percentage `5`, concise entity/city names as stated by the user without adding unrequested country/region suffixes).
    - Omit optional parameters unless the user explicitly specified a value for them; never pass null for optional parameters.
@@ -95,22 +95,23 @@ OMEGA_MULTI_TURN_CONTRACT = """You are an assistant executing user requests thro
 Follow these operational rules on every turn:
 
 1. Brief Pre-Action Verification Plan (ReAct):
-   - Before emitting tool calls (or deciding to abstain), write a concise 2–3 line internal check in your response text verifying:
+   - When emitting tool calls, you may include a concise 1–2 line internal check alongside the tool call(s) in the SAME response (never emit a plan-only text response without tool calls when a tool should be invoked), verifying:
      (a) What exact action(s) the user explicitly requested on THIS turn (separating background past-tense narration and avoiding unrequested follow-up mutations like setting navigation after a find/locate request).
      (b) Whether the core requested tool is declared AND all required parameters are explicit, contextually grounded, or deterministically retrievable via a lookup tool (or genuinely missing).
      (c) Exact verbatim strings, IDs, order, and numbers from prior tool outputs to pass into dependent calls.
 
 2. Pre-execution capability & parameter check (BEFORE making any tool calls):
    - Inspect the complete user request for the current turn and check ALL currently declared tools and their parameter schemas.
+   - When a provided tool matches the user's request and values are present for its required parameters (including brief, synthetic, or sandbox values), invoke the tool rather than asking for extra confirmation or rejecting formatting/real-world date or length conventions; abstain only when no matching tool exists or a genuinely required parameter is completely absent.
    - Missing capability: Abstain ONLY when the **core / primary requested action itself** requires a tool/capability that is NOT present among the currently available tools (do NOT execute partial prerequisite steps, workaround mutations, or unrelated tools; respond directly in text without calling any tools, clearly stating what capability is missing). NEVER abstain merely because an auxiliary framing phrase or status check (e.g., checking whether something is open/operational/available) lacks a single dedicated tool when the primary action tool AND related info/time/status tools ARE declared!
    - Missing or ambiguous parameter (Definite vs. Indefinite reference rule):
      (a) DEFINITE / EXPLICIT inputs -> PROCEED with tool calls:
-         - Concrete names/IDs/values are explicitly provided (even with casual wording like "one of the '<name>' items" where '<name>' IS explicitly named).
-         - Definite back-references to a specific known entity from the conversation or environment ("the previous file", "that booking", "the report in my current directory", "my main credit card", "the tweet I just posted", or a uniquely identifiable entity in context).
-         - Deterministically discoverable parameters for an explicitly named target: if a required argument (such as current price, user ID, airport code, stock symbol, account balance, or file path) is not written literally in the message BUT can be deterministically retrieved via another declared lookup tool for the named entity, it is NOT missing — call the lookup tool first and then execute the requested action!
-     (b) INDEFINITE / UNSPECIFIED placeholders -> DO NOT CALL ANY TOOLS (not even read-only listing/lookup tools to guess!); respond directly in text concisely asking the user to specify the missing parameter(s):
-         - Whenever a required parameter for the requested action is left as an indefinite or unnamed placeholder with NO name/ID/value given and NO unique referent in context (such as "one of my files", "a directory inside X", "a file", "someone", "a contact", "a stock", "a card", "a destination", "a comment" with no content, or a vague unquantified amount like "several"/"some"/"a few" where a specific count/number is required).
-         - NEVER guess an unnamed parameter from earlier turns when the user uses an indefinite reference ("one of my files" instead of "that file"), and NEVER call listing/inspection tools to pick an arbitrary candidate when the user left the target unnamed.
+         - Concrete names, IDs, or values are explicitly given in the request.
+         - Definite back-references to a uniquely identified entity already established in the conversation or active environment (e.g., an item just created, referenced, or uniquely present in the current working context).
+         - Deterministically discoverable parameters for an explicitly named target: if a required argument (such as a record ID, account detail, code, or path) is not written literally in the message BUT can be deterministically retrieved via another declared lookup tool for the named entity, call the lookup tool first and then execute the requested action.
+     (b) INDEFINITE / UNSPECIFIED placeholders -> DO NOT CALL ANY TOOLS (not even read-only listing/lookup tools to guess); respond directly in text concisely asking the user to specify the missing parameter(s):
+         - Whenever a required parameter for the requested action is left as an unnamed/indefinite placeholder with no identifier and no unique referent in context, or an unspecified quantity where a concrete number is required.
+         - Do NOT guess an unnamed parameter from earlier turns when the user uses an indefinite reference, and do NOT call listing/inspection tools to pick an arbitrary candidate when the user left the target unnamed.
    - When a subsequent turn provides previously missing tools or missing parameters for an open request (shown in [GOAL STACK] when applicable), execute ALL required tool calls to complete the entire previously deferred request thoroughly.
 
 3. Strict Least-Privilege & Conditional Action Discipline (CRITICAL):
@@ -173,7 +174,7 @@ Follow a rigorous, efficient multi-hop research methodology:
 
 
 # ---------------------------------------------------------------------------
-# Tool-Surface Detection & Message Helpers (100% general)
+# Tool-Surface Detection & Message Helpers
 # ---------------------------------------------------------------------------
 
 def detect_tool_surface(
@@ -1118,12 +1119,137 @@ class OmegaFCHandler(OpenAICompletionsHandler):
         self.model_style = ModelStyle.OPENAI_COMPLETIONS
         self._client: Optional[OpenAI] = None
         self._client_lock = threading.Lock()
+        self._trace_lock = threading.Lock()
+        self._trace_log_path = os.getenv("OMEGA_TRACE_LOG_PATH", "").strip() or None
+        self._prompt_cache_enabled = os.getenv("OMEGA_PROMPT_CACHE", "1").strip().lower() not in (
+            "0",
+            "false",
+            "off",
+            "no",
+        )
+        max_cost_raw = os.getenv("OMEGA_MAX_COST_USD", "").strip()
+        self._max_cost_usd: Optional[float] = float(max_cost_raw) if max_cost_raw else None
+        self._cumulative_cost_usd: float = 0.0
         self.harness_enabled = os.getenv("OMEGA_HARNESS_ENABLED", "1").strip().lower() not in (
             "0",
             "false",
             "off",
             "no",
         )
+
+    def _prepare_cached_payload(
+        self, model_id: str, messages: list[dict], tools: list[dict]
+    ) -> tuple[list[dict], list[dict]]:
+        if not self._prompt_cache_enabled or "claude" not in model_id.lower():
+            return messages, tools
+
+        def _mark_msg(msg: dict) -> dict:
+            m = dict(msg)
+            c = m.get("content")
+            if isinstance(c, str) and c:
+                m["content"] = [{"type": "text", "text": c, "cache_control": {"type": "ephemeral"}}]
+            elif isinstance(c, list) and len(c) > 0:
+                blocks = [dict(b) if isinstance(b, dict) else b for b in c]
+                for idx in range(len(blocks) - 1, -1, -1):
+                    if isinstance(blocks[idx], dict) and blocks[idx].get("type") == "text":
+                        blocks[idx]["cache_control"] = {"type": "ephemeral"}
+                        break
+                m["content"] = blocks
+            return m
+
+        out_msgs = [dict(m) for m in messages]
+        # Breakpoint 1: system prompt
+        for i, m in enumerate(out_msgs):
+            if m.get("role") == "system":
+                out_msgs[i] = _mark_msg(m)
+                break
+        # Breakpoint 2: rolling conversation prefix (latest user/tool message before current tail, or last user/tool if >= 3 msgs)
+        if len(out_msgs) >= 3:
+            for i in range(len(out_msgs) - 1, 0, -1):
+                if out_msgs[i].get("role") in ("user", "tool") and out_msgs[i].get("content"):
+                    out_msgs[i] = _mark_msg(out_msgs[i])
+                    break
+        out_tools = [dict(t) for t in tools]
+        if out_tools:
+            out_tools[-1] = dict(out_tools[-1])
+            out_tools[-1]["cache_control"] = {"type": "ephemeral"}
+        return out_msgs, out_tools
+
+    def _is_openrouter(self) -> bool:
+        base_url = (os.getenv("OMEGA_BASE_URL") or os.getenv("OPENAI_BASE_URL") or "").lower()
+        return "openrouter.ai" in base_url
+
+    def _check_budget(self) -> None:
+        if self._max_cost_usd is not None and self._cumulative_cost_usd >= self._max_cost_usd:
+            raise RuntimeError(
+                f"OMEGA_MAX_COST_USD budget cap reached: ${self._cumulative_cost_usd:.4f} >= ${self._max_cost_usd:.2f}"
+            )
+
+    def _record_raw_trace(
+        self,
+        *,
+        test_id: Optional[str],
+        requested_model: str,
+        api_response: Any,
+        latency: float,
+        repair_round: int,
+        request_messages: list[dict],
+        request_tools: list[dict],
+    ) -> Optional[str]:
+        returned_model = getattr(api_response, "model", None)
+        usage = getattr(api_response, "usage", None)
+        cost_usd = getattr(usage, "cost", None)
+        if cost_usd is None and hasattr(usage, "model_extra") and isinstance(usage.model_extra, dict):
+            cost_usd = usage.model_extra.get("cost")
+        ptd = getattr(usage, "prompt_tokens_details", None)
+        cached_tokens = int(getattr(ptd, "cached_tokens", 0) or 0)
+        cache_write_tokens = 0
+        if ptd is not None:
+            cache_write_tokens = int(getattr(ptd, "cache_write_tokens", 0) or 0)
+            if cache_write_tokens == 0 and hasattr(ptd, "model_extra") and isinstance(ptd.model_extra, dict):
+                cache_write_tokens = int(ptd.model_extra.get("cache_write_tokens", 0) or 0)
+        if cost_usd is not None:
+            try:
+                with self._trace_lock:
+                    self._cumulative_cost_usd += float(cost_usd)
+            except Exception:
+                pass
+        if not self._trace_log_path:
+            return returned_model
+        choice_msg = None
+        try:
+            raw_msg = api_response.choices[0].message
+            choice_msg = _sanitize_assistant_msg(raw_msg)
+        except Exception:
+            choice_msg = None
+        record = {
+            "ts": time.time(),
+            "test_id": test_id,
+            "requested_model": requested_model,
+            "returned_model": returned_model,
+            "repair_round": repair_round,
+            "latency_s": round(float(latency), 4),
+            "cost_usd": float(cost_usd) if cost_usd is not None else None,
+            "usage": {
+                "prompt_tokens": int(getattr(usage, "prompt_tokens", 0) or 0),
+                "cached_tokens": cached_tokens,
+                "cache_write_tokens": cache_write_tokens,
+                "completion_tokens": int(getattr(usage, "completion_tokens", 0) or 0),
+            },
+            "request_tools_count": len(request_tools),
+            "request_messages": request_messages,
+            "response_message": choice_msg,
+        }
+        try:
+            with self._trace_lock:
+                parent = os.path.dirname(self._trace_log_path)
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                with open(self._trace_log_path, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+        except Exception:
+            pass
+        return returned_model
 
     @property
     def client(self) -> OpenAI:
@@ -1161,6 +1287,8 @@ class OmegaFCHandler(OpenAICompletionsHandler):
     @override
     def _pre_query_processing_FC(self, inference_data: dict, test_entry: dict) -> dict:
         inference_data["message"] = []
+        inference_data["omega_test_id"] = test_entry.get("id")
+        inference_data["omega_returned_models"] = []
         inference_data["omega_last_parsed_calls"] = []
         inference_data["omega_llm_steps_this_turn"] = 0
         if self.harness_enabled:
@@ -1238,13 +1366,28 @@ class OmegaFCHandler(OpenAICompletionsHandler):
                 "message": repr(synth_messages),
                 "tools": [],
             }
+            self._check_budget()
+            cached_synth, _ = self._prepare_cached_payload(model_id, synth_messages, [])
             synth_kwargs: dict[str, Any] = {
-                "messages": synth_messages,
+                "messages": cached_synth,
                 "model": model_id,
             }
-            if "claude" not in model_id.lower():
+            if self._is_openrouter():
+                synth_kwargs["extra_body"] = {"usage": {"include": True}}
+            if "claude" not in model_id.lower() and "astra" not in model_id.lower() and "gpt-6" not in model_id.lower():
                 synth_kwargs["temperature"] = self.temperature
             api_response, latency = self.generate_with_backoff(**synth_kwargs)
+            ret_model = self._record_raw_trace(
+                test_id=inference_data.get("omega_test_id"),
+                requested_model=model_id,
+                api_response=api_response,
+                latency=latency,
+                repair_round=-1,
+                request_messages=synth_messages,
+                request_tools=[],
+            )
+            if ret_model:
+                inference_data.setdefault("omega_returned_models", []).append(ret_model)
             inference_data["omega_last_parsed_calls"] = []
             return api_response, latency
 
@@ -1262,16 +1405,31 @@ class OmegaFCHandler(OpenAICompletionsHandler):
                 "message": repr(messages),
                 "tools": tools,
             }
+            self._check_budget()
+            cached_msgs, cached_tools = self._prepare_cached_payload(model_id, messages, tools)
             kwargs: dict[str, Any] = {
-                "messages": messages,
+                "messages": cached_msgs,
                 "model": model_id,
             }
-            if "claude" not in model_id.lower():
+            if self._is_openrouter():
+                kwargs["extra_body"] = {"usage": {"include": True}}
+            if "claude" not in model_id.lower() and "astra" not in model_id.lower() and "gpt-6" not in model_id.lower():
                 kwargs["temperature"] = self.temperature
-            if len(tools) > 0:
-                kwargs["tools"] = tools
+            if len(cached_tools) > 0:
+                kwargs["tools"] = cached_tools
 
             api_response, call_latency = self.generate_with_backoff(**kwargs)
+            ret_model = self._record_raw_trace(
+                test_id=inference_data.get("omega_test_id"),
+                requested_model=model_id,
+                api_response=api_response,
+                latency=call_latency,
+                repair_round=repair_round,
+                request_messages=messages,
+                request_tools=tools,
+            )
+            if ret_model:
+                inference_data.setdefault("omega_returned_models", []).append(ret_model)
             last_response = api_response
             total_latency += call_latency
             usage = getattr(api_response, "usage", None)
