@@ -16,8 +16,8 @@ def parse_java_function_call(source_code):
         raise SyntaxError("Error parsing java the source code.")
 
     def get_text(node):
-        """Returns the text represented by the node."""
-        return source_code[node.start_byte : node.end_byte]
+        # Tree-sitter measures source offsets in UTF-8 bytes.
+        return node.text.decode("utf-8")
 
     def traverse_node(node, nested=False):
         if node.type == "string_literal":
