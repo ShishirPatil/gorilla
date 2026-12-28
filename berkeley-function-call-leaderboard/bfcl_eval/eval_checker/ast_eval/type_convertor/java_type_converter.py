@@ -83,7 +83,7 @@ def parse_arraylist(input_str: str, nested_type=None) -> List:
             else:
                 element = (
                     java_type_converter(element_str, nested_type)
-                    if nested_type
+                    if nested_type and nested_type != "any"
                     else parse_java_value(element_str)
                 )
             elements.append(element)
@@ -105,7 +105,7 @@ def parse_arraylist(input_str: str, nested_type=None) -> List:
             else:
                 value = (
                     java_type_converter(value_str, nested_type)
-                    if nested_type
+                    if nested_type and nested_type != "any"
                     else parse_java_value(value_str)
                 )
             elements.append(value)
@@ -122,7 +122,7 @@ def parse_array(input_str: str, nested_type=None) -> List:
     match = re.search(r"new\s+\w+\[\]\s*\{(.*?)\}", input_str)
     if match:
         elements_str = match.group(1)
-        if nested_type:
+        if nested_type and nested_type != "any":
             elements = [
                 java_type_converter(x.strip(), nested_type)
                 for x in elements_str.split(",")
