@@ -126,22 +126,25 @@ def type_checker(
             result["is_variable"] = is_variable
             return result
         else:
-            for possible_answer_item in possible_answer:
+            list_possible_answers = [
+                item for item in possible_answer if type(item) == list
+            ]
+            candidate_answers = list_possible_answers if list_possible_answers else [[]]
+            for possible_answer_item in candidate_answers:
                 flag = True  # Each parameter should match to at least one possible answer type.
                 # Here, we assume that each item should be the same type. We could also relax it.
-                if type(possible_answer_item) == list:
-                    for value_item in value:
-                        checker_result = type_checker(
-                            param,
-                            value_item,
-                            possible_answer_item,
-                            str(nested_type_converted),
-                            nested_type_converted,
-                            None,
-                        )
-                        if not checker_result["valid"]:
-                            flag = False
-                            break
+                for value_item in value:
+                    checker_result = type_checker(
+                        param,
+                        value_item,
+                        possible_answer_item,
+                        str(nested_type_converted),
+                        nested_type_converted,
+                        None,
+                    )
+                    if not checker_result["valid"]:
+                        flag = False
+                        break
 
                 if flag:
                     return {"valid": True, "error": [], "is_variable": is_variable}
@@ -151,6 +154,7 @@ def type_checker(
                 f"Nested type checking failed for parameter {repr(param)}. Expected outer type {expected_type_description} with inner type {str(nested_type_converted)}. Parameter value: {repr(value)}."
             ]
             result["error_type"] = "type_error:nested"
+            return result
 
     # value is not as expected, check for the case where a variable is used instead of a actual value
     # use the type in possible_answer as the expected type
@@ -398,7 +402,9 @@ def simple_function_checker(
 
                 if expected_type_description in NESTED_CONVERSION_TYPE_LIST:
                     nested_type = param_details[param]["items"]["type"]
-                    nested_type_converted = JAVA_TYPE_CONVERSION[nested_type]
+                    nested_type_converted = (
+                        None if nested_type == "any" else JAVA_TYPE_CONVERSION[nested_type]
+                    )
                     value = java_type_converter(
                         value, expected_type_description, nested_type
                     )
@@ -419,7 +425,9 @@ def simple_function_checker(
 
                 if expected_type_description in NESTED_CONVERSION_TYPE_LIST:
                     nested_type = param_details[param]["items"]["type"]
-                    nested_type_converted = JS_TYPE_CONVERSION[nested_type]
+                    nested_type_converted = (
+                        None if nested_type == "any" else JS_TYPE_CONVERSION[nested_type]
+                    )
                     value = js_type_converter(value, expected_type_description, nested_type)
                 else:
                     value = js_type_converter(value, expected_type_description)
@@ -428,7 +436,9 @@ def simple_function_checker(
             expected_type_converted = PYTHON_TYPE_MAPPING[expected_type_description]
             if expected_type_description in PYTHON_NESTED_TYPE_CHECK_LIST:
                 nested_type = param_details[param]["items"]["type"]
-                nested_type_converted = PYTHON_TYPE_MAPPING[nested_type]
+                nested_type_converted = (
+                    None if nested_type == "any" else PYTHON_TYPE_MAPPING[nested_type]
+                )
 
         else:
             raise ValueError(f"Unsupported language: {language}")

@@ -84,7 +84,7 @@ def parse_js_collection(code, type_str, nested_type=None):
                         elements = []
                 else:
                     elements = []
-                if nested_type:
+                if nested_type and nested_type != "any":
                     elements = [
                         (
                             js_type_converter(e.strip(), nested_type, "String")
