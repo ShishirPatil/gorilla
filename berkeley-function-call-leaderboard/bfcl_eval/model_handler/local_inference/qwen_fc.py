@@ -204,20 +204,25 @@ class QwenFCHandler(OSSHandler):
                     
                 if "tool_calls" in message:
                     for tool_call in message["tool_calls"]:
-                        if (tool_call == message["tool_calls"][0] and content) or tool_call != message["tool_calls"][0]:
-                            formatted_prompt += "\n"
-                        
-                        if "function" in tool_call:
+                        if not isinstance(tool_call, dict):
+                            continue
+                        first_call = tool_call == message["tool_calls"][0]
+                        if isinstance(tool_call.get("function"), dict):
                             tool_call = tool_call["function"]
+                        if not isinstance(tool_call.get("name"), str):
+                            continue
+                        if (first_call and content) or not first_call:
+                            formatted_prompt += "\n"
                         
                         formatted_prompt += '<tool_call>\n{"name": "'
                         formatted_prompt += tool_call["name"]
                         formatted_prompt += '", "arguments": '
                         
-                        if isinstance(tool_call["arguments"], str):
-                            formatted_prompt += tool_call["arguments"]
+                        arguments = tool_call.get("arguments", {})
+                        if isinstance(arguments, str):
+                            formatted_prompt += arguments
                         else:
-                            formatted_prompt += json.dumps(tool_call["arguments"])
+                            formatted_prompt += json.dumps(arguments)
                         
                         formatted_prompt += "}\n</tool_call>"
 
@@ -299,8 +304,13 @@ class QwenFCHandler(OSSHandler):
         result = []
         for match in matches:
             try:
-                match = json.loads(match)
-                result.append(match)
-            except Exception as e:
-                pass
+                parsed = json.loads(match)
+            except Exception:
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            call = parsed["function"] if isinstance(parsed.get("function"), dict) else parsed
+            if not isinstance(call.get("name"), str) or "arguments" not in call:
+                continue
+            result.append(parsed)
         return result
