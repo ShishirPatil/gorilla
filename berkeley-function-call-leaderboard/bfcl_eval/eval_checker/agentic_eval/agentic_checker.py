@@ -1,3 +1,5 @@
+import ast
+import json
 import re
 
 #### Main functions ####
@@ -16,7 +18,7 @@ def agentic_checker(model_response: str, possible_answer_list: list[str]) -> dic
     if type(model_response) is not str:
         model_response = str(model_response)
 
-    standardized_model_response = standardize_string(model_response)
+    standardized_model_response = standardize_string(_answer_text(model_response))
 
     for possible_answer in standardized_possible_answer_list:
         if re.search(rf"\b{re.escape(possible_answer)}\b", standardized_model_response):
@@ -36,6 +38,22 @@ def agentic_checker(model_response: str, possible_answer_list: list[str]) -> dic
 
 
 #### Helper functions ####
+
+
+def _answer_text(response: str) -> str:
+    """Use the answer field in JSON and in the prompt's single-quoted examples."""
+    text = response.strip()
+    if text.startswith("{") and text.endswith("}"):
+        for decode in (json.loads, ast.literal_eval):
+            try:
+                fields = decode(text)
+            except (ValueError, SyntaxError, TypeError, RecursionError):
+                continue
+            if isinstance(fields, dict) and ("answer" in fields or "context" in fields):
+                answer = fields.get("answer")
+                return "" if answer is None else str(answer)
+            break
+    return response
 
 
 def standardize_string(input_string: str):
