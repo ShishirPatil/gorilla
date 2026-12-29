@@ -206,7 +206,10 @@ class TravelAPI:
             return {"error": "Token expired"}
         if access_token != self.access_token:
             return {"error": "Invalid access token"}
-        if card_number in self.credit_card_list:
+        if card_number in self.credit_card_list or any(
+            isinstance(card, dict) and card.get("card_number") == card_number
+            for card in self.credit_card_list.values()
+        ):
             return {"error": "Card already registered"}
         card_id = str(self._random.randint(100000000000, 999999999999))  # 12 digits
         self.credit_card_list[card_id] = {
