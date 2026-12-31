@@ -146,6 +146,7 @@ For model names containing `{...}`, multiple versions are available. For example
 | Sky-T1-32B-Preview                     | Prompt           | Self-hosted 💻 | NovaSky-AI/Sky-T1-32B-Preview                               |
 | ThinkAgent-1B                          | Function Calling | Self-hosted 💻 | ThinkAgents/ThinkAgent-1B                                   |
 | ToolACE-2-8B                           | Prompt           | Self-hosted 💻 | Team-ACE/ToolACE-2-8B                                       |
+| Universal-Agent-Llama-3.2-3B           | Function Calling | Self-hosted 💻 | issoufzousko07/Universal-Agent-Llama-3.2-3B-FC              |
 | watt-tool-{8B,70B}                     | Prompt           | Self-hosted 💻 | watt-ai/watt-tool-{8B,70B}                                  |
 | xiaoming-14B                           | Function Calling | Mininglamp     | xiaoming-14B                                                |
 | xLAM-2-1b-fc-r                         | Function Calling | Self-hosted 💻 | Salesforce/xLAM-2-1b-fc-r                                   |

@@ -68,6 +68,9 @@ from bfcl_eval.model_handler.local_inference.salesforce_qwen import (
     SalesforceQwenHandler,
 )
 from bfcl_eval.model_handler.local_inference.think_agent import ThinkAgentHandler
+from bfcl_eval.model_handler.local_inference.universal_agent_llama import (
+    UniversalAgentLlamaHandler,
+)
 
 # -----------------------------------------------------------------------------
 # A mapping of model identifiers to their respective model configurations.
@@ -2120,6 +2123,18 @@ local_inference_model_map = {
         org="Nanbeige",
         license="apache-2.0",
         model_handler=NanbeigeFCHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=False,
+    ),
+    "issoufzousko07/Universal-Agent-Llama-3.2-3B-FC": ModelConfig(
+        model_name="issoufzousko07/Universal_Agent_Llama_3.2_3B",
+        display_name="Universal Agent Llama 3.2 3B (FC)",
+        url="https://huggingface.co/issoufzousko07/Universal_Agent_Llama_3.2_3B",
+        org="Universal IA Research",
+        license="llama3.2",
+        model_handler=UniversalAgentLlamaHandler,
         input_price=None,
         output_price=None,
         is_fc_model=True,
