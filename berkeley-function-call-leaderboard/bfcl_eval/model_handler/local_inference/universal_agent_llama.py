@@ -4,8 +4,8 @@ from typing import Any
 
 from bfcl_eval.model_handler.local_inference.base_oss_handler import OSSHandler
 from bfcl_eval.model_handler.utils import (
+    convert_to_function_call,
     default_decode_ast_prompting,
-    default_decode_execute_prompting,
 )
 from overrides import override
 
@@ -89,6 +89,15 @@ class UniversalAgentLlamaHandler(OSSHandler):
         **kwargs,
     ) -> None:
         super().__init__(model_name, temperature, registry_name, is_fc_model, dtype=dtype, **kwargs)
+        # Llama 3.2 stop tokens: <|eot_id|> (128009), <|end_of_text|> (128001)
+        self.stop_token_ids = [128009, 128001]
+
+    @override
+    def _pre_query_processing_prompting(self, test_entry: dict) -> dict:
+        functions: list = test_entry["function"]
+        # FC model uses its own dedicated system prompt in _format_prompt;
+        # do NOT inject BFCL's [func(a=1)] prompting instructions.
+        return {"message": [], "function": functions}
 
     @override
     def _format_prompt(self, messages, function):
@@ -150,12 +159,6 @@ class UniversalAgentLlamaHandler(OSSHandler):
         if isinstance(result, str):
             calls = _extract_tool_calls(result)
             if calls:
-                exec_strs = []
-                for call in calls:
-                    for fn_name, fn_args in call.items():
-                        kv = ", ".join(f"{k}={repr(v)}" for k, v in fn_args.items())
-                        exec_strs.append(f"{fn_name}({kv})")
-                return exec_strs
-            cleaned = THINK_RE.sub("", result).strip()
-            return default_decode_execute_prompting(cleaned)
-        return default_decode_execute_prompting(result)
+                return convert_to_function_call(calls)
+            raise ValueError(f"No tool call found in assistant response: {result[:120]}")
+        raise ValueError("Unsupported non-string response")
