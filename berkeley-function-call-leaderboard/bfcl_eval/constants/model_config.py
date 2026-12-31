@@ -49,6 +49,7 @@ from bfcl_eval.model_handler.local_inference.granite_4 import Granite4FCHandler
 from bfcl_eval.model_handler.local_inference.hammer import HammerHandler
 from bfcl_eval.model_handler.local_inference.llama import LlamaHandler
 from bfcl_eval.model_handler.local_inference.llama_3_1 import LlamaHandler_3_1
+from bfcl_eval.model_handler.local_inference.maple_fc import MapleFCHandler
 from bfcl_eval.model_handler.local_inference.minicpm import MiniCPMHandler
 from bfcl_eval.model_handler.local_inference.minicpm_fc import MiniCPMFCHandler
 from bfcl_eval.model_handler.local_inference.mistral_fc import MistralFCHandler
@@ -2120,6 +2121,18 @@ local_inference_model_map = {
         org="Nanbeige",
         license="apache-2.0",
         model_handler=NanbeigeFCHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=False,
+    ),
+    "standardgaussian/maple-26b": ModelConfig(
+        model_name="standardgaussian/maple-26b",
+        display_name="Maple-26B (FC)",
+        url="https://huggingface.co/standardgaussian/maple-26b",
+        org="Standard Gaussian",
+        license="Apache-2.0",
+        model_handler=MapleFCHandler,
         input_price=None,
         output_price=None,
         is_fc_model=True,
