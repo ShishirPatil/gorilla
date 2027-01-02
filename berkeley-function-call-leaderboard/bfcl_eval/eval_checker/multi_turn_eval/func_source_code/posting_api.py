@@ -74,7 +74,10 @@ class TwitterAPI:
         return {"login_status": bool(self.authenticated)}
 
     def post_tweet(
-        self, content: str, tags: List[str] = [], mentions: List[str] = []
+        self,
+        content: str,
+        tags: Optional[List[str]] = None,
+        mentions: Optional[List[str]] = None,
     ) -> Dict[str, Union[int, str, List[str]]]:
         """
         Post a tweet for the authenticated user.
@@ -97,8 +100,8 @@ class TwitterAPI:
             "id": self.tweet_counter,
             "username": self.username,
             "content": content,
-            "tags": tags,
-            "mentions": mentions,
+            "tags": list(tags) if tags is not None else [],
+            "mentions": list(mentions) if mentions is not None else [],
         }
         self.tweets[self.tweet_counter] = tweet
         self.tweet_counter += 1
