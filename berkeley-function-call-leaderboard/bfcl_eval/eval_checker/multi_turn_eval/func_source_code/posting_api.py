@@ -93,12 +93,14 @@ class TwitterAPI:
         if not self.authenticated:
             return {"error": "User not authenticated. Please authenticate before posting."}
 
+        # Copy both default and explicit arguments without coercing other types
+        # to lists. Later mentions must only change this tweet.
         tweet = {
             "id": self.tweet_counter,
             "username": self.username,
             "content": content,
-            "tags": tags,
-            "mentions": mentions,
+            "tags": deepcopy(tags),
+            "mentions": deepcopy(mentions),
         }
         self.tweets[self.tweet_counter] = tweet
         self.tweet_counter += 1
