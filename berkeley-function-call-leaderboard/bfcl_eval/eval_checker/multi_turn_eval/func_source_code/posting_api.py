@@ -74,10 +74,7 @@ class TwitterAPI:
         return {"login_status": bool(self.authenticated)}
 
     def post_tweet(
-        self,
-        content: str,
-        tags: Optional[List[str]] = None,
-        mentions: Optional[List[str]] = None,
+        self, content: str, tags: List[str] = [], mentions: List[str] = []
     ) -> Dict[str, Union[int, str, List[str]]]:
         """
         Post a tweet for the authenticated user.
@@ -96,12 +93,14 @@ class TwitterAPI:
         if not self.authenticated:
             return {"error": "User not authenticated. Please authenticate before posting."}
 
+        # Copy both default and explicit arguments without coercing other types
+        # to lists. Later mentions must only change this tweet.
         tweet = {
             "id": self.tweet_counter,
             "username": self.username,
             "content": content,
-            "tags": list(tags) if tags is not None else [],
-            "mentions": list(mentions) if mentions is not None else [],
+            "tags": deepcopy(tags),
+            "mentions": deepcopy(mentions),
         }
         self.tweets[self.tweet_counter] = tweet
         self.tweet_counter += 1

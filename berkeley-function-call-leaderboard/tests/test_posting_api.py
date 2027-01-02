@@ -36,6 +36,27 @@ class TestPostingAPI(unittest.TestCase):
         ]
         self.assertEqual(verdicts, [True, False, True])
 
+    @patch.dict(vars(multi_turn_utils))
+    def test_malformed_arguments_do_not_score_as_empty_lists(self):
+        entry = {
+            "id": "multi_turn_base_0",
+            "initial_config": {"TwitterAPI": {"authenticated": True}},
+            "involved_classes": ["TwitterAPI"],
+        }
+        reference = [["post_tweet(content='Hello')"]]
+        for field in ("tags", "mentions"):
+            for index, value in enumerate(("", {}, None)):
+                with self.subTest(field=field, value=value):
+                    call = f"post_tweet(content='Hello', {field}={value!r})"
+                    result = multi_turn_checker(
+                        [[[call]]],
+                        reference,
+                        entry,
+                        "multi_turn_base",
+                        f"{field}_{index}",
+                    )
+                    self.assertFalse(result["valid"])
+
     def test_tweet_owns_its_lists(self):
         api = TwitterAPI()
         api._load_scenario({"authenticated": True})
