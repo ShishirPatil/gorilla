@@ -52,9 +52,9 @@ class BaseHandler:
         self.is_fc_model = is_fc_model
         self.registry_name = registry_name
 
-        # Replace the dash and dot with underscore for valid variable name
+        # FC and prompting entries can share an API name but need separate backends.
         self.model_name_underline_replaced = (
-            model_name.replace("/", "_").replace("-", "_").replace(".", "_")
+            registry_name.replace("/", "_").replace("-", "_").replace(".", "_")
         )
         # The directory name for the model
         # Replace the slash with underscore to avoid creating subdirectories
